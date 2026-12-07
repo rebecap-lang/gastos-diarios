@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Controle de Gastos Diários — Rebéca & Thiago</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Custom scrollbar suave */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .transition-width {
+      transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Barra Superior -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="users" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Gastos Diários • Rebéca & Thiago</h1>
+          <div class="flex items-center gap-2 text-xs text-slate-500">
+            <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="sync-status-text">Conectando armazenamento...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ações Rápidas Header -->
+      <div class="flex items-center gap-2">
+        <button id="btn-edit-goal" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer" title="Alterar meta diária por pessoa">
+          <i data-lucide="target" class="w-4 h-4 text-emerald-600"></i>
+          <span>Meta/pessoa: <strong id="header-goal-display">R$ 80,00</strong> <span class="text-slate-400 hidden md:inline">(<span id="header-combined-goal-display">R$ 160,00</span>/dia)</span></span>
+        </button>
+
+        <div class="relative" id="export-dropdown-container">
+          <button id="btn-export-menu" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition cursor-pointer" title="Exportar backup">
+            <i data-lucide="download" class="w-4 h-4 text-slate-600"></i>
+            <span class="hidden sm:inline">Backup</span>
+          </button>
+          <div id="export-menu" class="hidden absolute right-0 mt-2 w-48 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-40">
+            <button id="btn-export-csv" class="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i> Exportar CSV (Excel)
+            </button>
+            <button id="btn-export-json" class="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer">
+              <i data-lucide="file-json" class="w-4 h-4 text-blue-600"></i> Exportar JSON
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Seletor de Data Diária -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
+        <button id="btn-prev-day" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer" aria-label="Dia anterior">
+          <i data-lucide="chevron-left" class="w-5 h-5"></i>
+        </button>
+
+        <div class="flex items-center gap-2">
+          <div class="relative">
+            <input type="date" id="date-picker" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer" />
+          </div>
+          <button id="btn-today" class="px-3 py-2 text-xs font-semibold rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition cursor-pointer">
+            Hoje
+          </button>
+        </div>
+
+        <button id="btn-next-day" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer" aria-label="Próximo dia">
+          <i data-lucide="chevron-right" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="text-center sm:text-right">
+        <p id="selected-date-label" class="text-sm font-semibold text-slate-800 capitalize">Carregando data...</p>
+        <p id="selected-date-sub" class="text-xs text-slate-500">Registros salvos automaticamente por dia</p>
+      </div>
+    </section>
+
+    <!-- Painel de Resumo do Orçamento do Dia -->
+    <section id="budget-summary-card" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm transition-colors duration-300 space-y-5">
+      <!-- Resumo Combinado (Os Dois) -->
+      <div>
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Orçamento Combinado (Rebéca + Thiago)</span>
+            <div class="flex flex-wrap items-center gap-2.5 mt-1">
+              <span id="status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-800">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                <span id="status-badge-text">Dentro do orçamento</span>
+              </span>
+              <span id="status-percentage" class="text-xs font-medium text-slate-500">0% da meta combinada utilizada</span>
+            </div>
+          </div>
+
+          <!-- Destaque: Quanto ainda podem gastar juntos -->
+          <div id="remaining-box" class="bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-3 text-left md:text-right">
+            <p id="remaining-label" class="text-xs font-semibold text-emerald-700 uppercase tracking-wide">Vocês ainda podem gastar hoje</p>
+            <p id="remaining-amount" class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-0.5">R$ 160,00</p>
+          </div>
+        </div>
+
+        <!-- Barra de Progresso Combinada -->
+        <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/60">
+          <div id="budget-progress-bar" class="h-full rounded-full bg-emerald-500 transition-width" style="width: 0%"></div>
+        </div>
+
+        <!-- Métricas numéricas combinadas do dia -->
+        <div class="grid grid-cols-3 gap-3 mt-4 pt-3 border-t border-slate-100">
+          <div>
+            <p class="text-xs text-slate-500">Total Gasto (Os Dois)</p>
+            <p id="total-spent-display" class="text-base sm:text-xl font-bold text-slate-900 mt-0.5">R$ 0,00</p>
+          </div>
+          <div>
+            <p class="text-xs text-slate-500">Meta Combinada</p>
+            <p id="daily-goal-display" class="text-base sm:text-xl font-bold text-slate-700 mt-0.5">R$ 160,00</p>
+          </div>
+          <div class="text-right">
+            <p class="text-xs text-slate-500">Lançamentos</p>
+            <p id="entries-count-display" class="text-base sm:text-xl font-bold text-slate-700 mt-0.5">0 itens</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cards Individuais: Rebéca e Thiago -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-slate-100">
+        <!-- Card Rebéca -->
+        <div id="card-rebeca" class="rounded-2xl border border-rose-200/80 bg-rose-50/40 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-full bg-rose-600 text-white font-bold text-sm flex items-center justify-center shadow-2xs">R</div>
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Rebéca</h3>
+                <p id="rebeca-status-text" class="text-[11px] font-semibold text-emerald-700">Dentro da meta</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <p id="rebeca-remaining-label" class="text-[11px] font-medium text-slate-500">Ainda pode gastar</p>
+              <p id="rebeca-remaining-amount" class="text-base font-extrabold text-emerald-700">R$ 80,00</p>
+            </div>
+          </div>
+
+          <div class="w-full h-2.5 bg-white rounded-full overflow-hidden border border-rose-200/60">
+            <div id="rebeca-progress-bar" class="h-full rounded-full bg-rose-500 transition-width" style="width: 0%"></div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs text-slate-600">
+            <span>Gasto: <strong id="rebeca-spent-display" class="text-slate-900">R$ 0,00</strong></span>
+            <span>Meta: <strong id="rebeca-goal-display">R$ 80,00</strong> (<span id="rebeca-pct-display">0%</span>)</span>
+          </div>
+        </div>
+
+        <!-- Card Thiago -->
+        <div id="card-thiago" class="rounded-2xl border border-indigo-200/80 bg-indigo-50/40 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-full bg-indigo-600 text-white font-bold text-sm flex items-center justify-center shadow-2xs">T</div>
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Thiago</h3>
+                <p id="thiago-status-text" class="text-[11px] font-semibold text-emerald-700">Dentro da meta</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <p id="thiago-remaining-label" class="text-[11px] font-medium text-slate-500">Ainda pode gastar</p>
+              <p id="thiago-remaining-amount" class="text-base font-extrabold text-emerald-700">R$ 80,00</p>
+            </div>
+          </div>
+
+          <div class="w-full h-2.5 bg-white rounded-full overflow-hidden border border-indigo-200/60">
+            <div id="thiago-progress-bar" class="h-full rounded-full bg-indigo-500 transition-width" style="width: 0%"></div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs text-slate-600">
+            <span>Gasto: <strong id="thiago-spent-display" class="text-slate-900">R$ 0,00</strong></span>
+            <span>Meta: <strong id="thiago-goal-display">R$ 80,00</strong> (<span id="thiago-pct-display">0%</span>)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Grid Principal: Formulário de Novo Gasto + Resumo por Categoria / Lista -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Coluna Esquerda: Formulário de Registro (5 colunas) -->
+      <div class="lg:col-span-5 space-y-6">
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h2 id="form-title" class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="plus-circle" class="w-5 h-5 text-emerald-600"></i>
+              <span>Registrar Novo Gasto</span>
+            </h2>
+            <button id="btn-cancel-edit" class="hidden text-xs font-semibold text-slate-500 hover:text-slate-800 px-2.5 py-1 rounded-lg bg-slate-100 cursor-pointer">
+              Cancelar edição
+            </button>
+          </div>
+
+          <form id="expense-form" class="space-y-4">
+            <input type="hidden" id="edit-expense-id" value="" />
+
+            <!-- Seletor de Pessoa: Rebéca ou Thiago -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">Quem realizou o gasto? *</label>
+              <div class="grid grid-cols-2 gap-2.5" id="person-selector-grid">
+                <button
+                  type="button"
+                  data-person="Rebéca"
+                  class="person-select-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border-2 text-sm font-bold transition cursor-pointer bg-rose-600 text-white border-rose-600 shadow-xs"
+                >
+                  <span class="w-6 h-6 rounded-full bg-white/20 text-white text-xs flex items-center justify-center font-extrabold">R</span>
+                  <span>Rebéca</span>
+                </button>
+                <button
+                  type="button"
+                  data-person="Thiago"
+                  class="person-select-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border-2 text-sm font-bold transition cursor-pointer bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                >
+                  <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 text-xs flex items-center justify-center font-extrabold">T</span>
+                  <span>Thiago</span>
+                </button>
+              </div>
+              <input type="hidden" id="selected-person" required value="Rebéca" />
+            </div>
+
+            <!-- Valor -->
+            <div>
+              <label for="expense-amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Valor do Gasto (R$) *</label>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-base">R$</span>
+                <input
+                  type="number"
+                  id="expense-amount"
+                  step="0.01"
+                  min="0.01"
+                  required
+                  placeholder="0,00"
+                  class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-lg font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition"
+                />
+              </div>
+            </div>
+
+            <!-- Categorias Visuais -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="block text-xs font-semibold text-slate-700">No que você gastou? *</label>
+                <button type="button" id="btn-open-new-category" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700 flex items-center gap-1 cursor-pointer">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i> Nova categoria
+                </button>
+              </div>
+              <div id="categories-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2">
+                <!-- Categorias renderizadas via JS -->
+              </div>
+              <input type="hidden" id="selected-category" required value="Alimentação" />
+            </div>
+
+            <!-- Anotação / Onde gastou -->
+            <div>
+              <label for="expense-note" class="block text-xs font-semibold text-slate-700 mb-1.5">Onde gastou / Anotação *</label>
+              <div class="relative">
+                <i data-lucide="map-pin" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+                <input
+                  type="text"
+                  id="expense-note"
+                  required
+                  maxlength="120"
+                  placeholder="Ex: Almoço no restaurante, Uber para faculdade, Livro..."
+                  class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition"
+                />
+              </div>
+            </div>
+
+            <!-- Botão Salvar -->
+            <button
+              type="submit"
+              id="btn-submit-expense"
+              class="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <i data-lucide="check" class="w-5 h-5"></i>
+              <span id="btn-submit-text">Adicionar Gasto</span>
+            </button>
+          </form>
+        </section>
+
+        <!-- Resumo por Categoria no Dia -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="pie-chart" class="w-4 h-4 text-emerald-600"></i>
+              <span>Gastos por Categoria</span>
+            </h3>
+            <span id="breakdown-filter-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">Todos</span>
+          </div>
+          <div id="category-breakdown-list" class="space-y-2.5">
+            <p class="text-xs text-slate-400 text-center py-4">Nenhum gasto registrado nesta data.</p>
+          </div>
+        </section>
+      </div>
+
+      <!-- Coluna Direita: Lista de Lançamentos do Dia + Histórico (7 colunas) -->
+      <div class="lg:col-span-7 space-y-6">
+
+        <!-- Lista de Lançamentos do Dia Selecionado -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex flex-col gap-3 mb-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="list-ordered" class="w-5 h-5 text-emerald-600"></i>
+                <span>Lançamentos do Dia</span>
+              </h2>
+
+              <!-- Filtro Rápido por Pessoa -->
+              <div class="inline-flex rounded-xl bg-slate-100 p-1" role="group" aria-label="Filtrar por pessoa">
+                <button type="button" data-filter-person="ALL" class="person-filter-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-2xs transition cursor-pointer">Todos</button>
+                <button type="button" data-filter-person="Rebéca" class="person-filter-btn px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer">Rebéca</button>
+                <button type="button" data-filter-person="Thiago" class="person-filter-btn px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer">Thiago</button>
+              </div>
+            </div>
+
+            <!-- Filtro por Categoria -->
+            <div class="flex items-center justify-end gap-2">
+              <label for="filter-category" class="text-xs text-slate-500">Categoria:</label>
+              <select id="filter-category" class="text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer">
+                <option value="ALL">Todas as categorias</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="expenses-list" class="space-y-2.5">
+            <!-- Itens renderizados via JS -->
+          </div>
+        </section>
+
+        <!-- Histórico de Dias Registrados -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="calendar-days" class="w-5 h-5 text-emerald-600"></i>
+                <span>Histórico Diário</span>
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">Clique em um dia para visualizar ou editar seus lançamentos</p>
+            </div>
+            <span id="history-days-count" class="text-xs font-semibold px-2.5 py-1 bg-slate-100 text-slate-600 rounded-lg">0 dias</span>
+          </div>
+
+          <div id="daily-history-list" class="space-y-2 max-h-80 overflow-y-auto pr-1">
+            <!-- Histórico renderizado via JS -->
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal: Editar Meta Diária -->
+  <div id="modal-goal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900">Configurar Meta Diária</h3>
+        <button id="btn-close-goal-modal" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 mb-4">Defina o valor máximo diário <strong>por pessoa</strong> (Rebéca e Thiago). O padrão é R$ 80,00 cada, totalizando R$ 160,00 para os dois.</p>
+      <form id="goal-form" class="space-y-4">
+        <div>
+          <label for="input-daily-goal" class="block text-xs font-semibold text-slate-700 mb-1.5">Meta Diária por Pessoa (R$)</label>
+          <input type="number" id="input-daily-goal" step="0.01" min="1" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <p class="text-xs text-slate-500 mt-1.5">Meta combinada dos dois: <strong id="modal-combined-preview" class="text-emerald-700">R$ 160,00</strong>/dia</p>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="btn-reset-goal-80" class="px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer">Padrão R$ 80/pessoa</button>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl cursor-pointer">Salvar Meta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Adicionar Categoria Personalizada -->
+  <div id="modal-category" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900">Nova Categoria</h3>
+        <button id="btn-close-cat-modal" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="category-form" class="space-y-4">
+        <div>
+          <label for="input-cat-name" class="block text-xs font-semibold text-slate-700 mb-1.5">Nome da Categoria</label>
+          <input type="text" id="input-cat-name" maxlength="22" required placeholder="Ex: Academia, Pets, Assinaturas..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Escolha um Emoji</label>
+          <div id="emoji-picker" class="grid grid-cols-6 gap-2">
+            <!-- Emojis preenchidos via JS -->
+          </div>
+          <input type="hidden" id="selected-cat-emoji" value="🏷️" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="btn-cancel-cat-modal" class="px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer">Cancelar</button>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl cursor-pointer">Criar Categoria</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal de Confirmação de Exclusão -->
+  <div id="modal-confirm-delete" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200">
+      <div class="flex items-center gap-3 text-rose-600 mb-3">
+        <div class="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center shrink-0">
+          <i data-lucide="trash-2" class="w-5 h-5"></i>
+        </div>
+        <h3 class="text-base font-bold text-slate-900">Excluir lançamento?</h3>
+      </div>
+      <p id="delete-confirm-text" class="text-sm text-slate-600 mb-5">Tem certeza que deseja remover este gasto? O saldo do dia será recalculado automaticamente.</p>
+      <div class="flex justify-end gap-2">
+        <button id="btn-cancel-delete" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer">Cancelar</button>
+        <button id="btn-confirm-delete" class="px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl cursor-pointer">Excluir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de Notificação -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium">
+      <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+      <span id="toast-message">Salvo com sucesso!</span>
+    </div>
+  </div>
+
+  <!-- Lógica da Aplicação com Persistência Híbrida (Firebase Firestore + Fallback Seguro) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ==========================================
+    // 1. ESTADO GLOBAL & CONFIGURAÇÕES INICIAIS
+    // ==========================================
+    const DEFAULT_CATEGORIES = [
+      { id: 'alimentacao', name: 'Alimentação', emoji: '🍽️', color: 'bg-orange-100 text-orange-800 border-orange-200' },
+      { id: 'transporte', name: 'Transporte', emoji: '🚌', color: 'bg-blue-100 text-blue-800 border-blue-200' },
+      { id: 'estudo', name: 'Estudo', emoji: '📚', color: 'bg-purple-100 text-purple-800 border-purple-200' },
+      { id: 'saude', name: 'Saúde', emoji: '💊', color: 'bg-rose-100 text-rose-800 border-rose-200' },
+      { id: 'lazer', name: 'Lazer', emoji: '🎬', color: 'bg-amber-100 text-amber-800 border-amber-200' },
+      { id: 'compras', name: 'Compras', emoji: '🛍️', color: 'bg-pink-100 text-pink-800 border-pink-200' },
+      { id: 'outros', name: 'Outros', emoji: '📌', color: 'bg-slate-100 text-slate-800 border-slate-200' }
+    ];
+
+    const CUSTOM_EMOJIS = ['🏷️', '☕', '🏋️', '🐾', '🎮', '💡', '📱', '🎁', '✈️', '🏠', '💇', '🛠️'];
+
+    const state = {
+      dailyGoal: 80.00, // Meta por pessoa (R$ 80 Rebéca + R$ 80 Thiago = R$ 160)
+      selectedDate: getTodayISO(),
+      expenses: [], // Lista completa de todos os gastos { id, date, person, amount, category, note, createdAt }
+      customCategories: [],
+      filterCategory: 'ALL',
+      filterPerson: 'ALL',
+      deleteTargetId: null,
+      user: null,
+      useCloud: false
+    };
+
+    // Referências Firebase
+    let db = null;
+    let auth = null;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'daily-expense-tracker';
+
+    // ==========================================
+    // 2. UTILITÁRIOS DE DATA E FORMATAÇÃO
+    // ==========================================
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset();
+      const local = new Date(now.getTime() - (offset * 60 * 1000));
+      return local.toISOString().split('T')[0];
+    }
+
+    function shiftDateISO(dateStr, days) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + days);
+      const yyyy = dt.getFullYear();
+      const mm = String(dt.getMonth() + 1).padStart(2, '0');
+      const dd = String(dt.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function formatDateExtensive(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const today = getTodayISO();
+      const yesterday = shiftDateISO(today, -1);
+      const tomorrow = shiftDateISO(today, 1);
+
+      const formatted = dt.toLocaleDateString('pt-BR', {
+        weekday: 'long',
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric'
+      });
+
+      if (dateStr === today) return `Hoje • ${formatted}`;
+      if (dateStr === yesterday) return `Ontem • ${formatted}`;
+      if (dateStr === tomorrow) return `Amanhã • ${formatted}`;
+      return formatted;
+    }
+
+    function formatDateShort(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
+    }
+
+    function formatCurrency(value) {
+      return Number(value || 0).toLocaleString('pt-BR', {
+        style: 'currency',
+        currency: 'BRL'
+      });
+    }
+
+    function escapeHTML(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-message');
+      toastMsg.textContent = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2800);
+    }
+
+    function getAllCategories() {
+      return [...DEFAULT_CATEGORIES, ...state.customCategories];
+    }
+
+    function getCategoryMeta(catName) {
+      const found = getAllCategories().find(c => c.name.toLowerCase() === (catName || '').toLowerCase());
+      return found || { name: catName || 'Outros', emoji: '📌', color: 'bg-slate-100 text-slate-800 border-slate-200' };
+    }
+
+    // ==========================================
+    // 3. PERSISTÊNCIA (FIREBASE + FALLBACK LOCAL)
+    // ==========================================
+    const STORAGE_KEYS = {
+      EXPENSES: 'gastos_diarios_expenses_v1',
+      SETTINGS: 'gastos_diarios_settings_v1'
+    };
+
+    function saveToLocalBackup() {
+      try {
+        window.localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify(state.expenses));
+        window.localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify({
+          dailyGoal: state.dailyGoal,
+          customCategories: state.customCategories
+        }));
+      } catch (e) {
+        // Ignora caso localStorage esteja bloqueado em sandbox
+      }
+    }
+
+    function loadFromLocalBackup() {
+      try {
+        const rawExp = window.localStorage.getItem(STORAGE_KEYS.EXPENSES);
+        const rawSet = window.localStorage.getItem(STORAGE_KEYS.SETTINGS);
+        if (rawExp) {
+          const parsed = JSON.parse(rawExp);
+          if (Array.isArray(parsed)) state.expenses = parsed;
+        }
+        if (rawSet) {
+          const parsedSet = JSON.parse(rawSet);
+          if (parsedSet.dailyGoal) state.dailyGoal = Number(parsedSet.dailyGoal);
+          if (Array.isArray(parsedSet.customCategories)) state.customCategories = parsedSet.customCategories;
+        }
+      } catch (e) {
+        // Ignora erro de leitura
+      }
+    }
+
+    function updateSyncIndicator(mode) {
+      const dot = document.getElementById('sync-status-dot');
+      const text = document.getElementById('sync-status-text');
+      if (mode === 'cloud') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        text.textContent = 'Sincronizado na nuvem e dispositivo';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-blue-500';
+        text.textContent = 'Salvo automaticamente no dispositivo';
+      }
+    }
+
+    async function initStorage() {
+      // Carrega imediatamente o backup local para resposta instantânea
+      loadFromLocalBackup();
+      renderAll();
+
+      try {
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          const firebaseConfig = JSON.parse(__firebase_config);
+          const app = initializeApp(firebaseConfig);
+          db = getFirestore(app);
+          auth = getAuth(app);
+
+          // Regra 3: Autenticar antes de qualquer consulta
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+
+          onAuthStateChanged(auth, (user) => {
+            if (!user) return;
+            state.user = user;
+            state.useCloud = true;
+            updateSyncIndicator('cloud');
+            setupFirestoreListeners(user.uid);
+          });
+        } else {
+          updateSyncIndicator('local');
+        }
+      } catch (err) {
+        console.warn('Usando armazenamento local:', err);
+        updateSyncIndicator('local');
+      }
+    }
+
+    function setupFirestoreListeners(userId) {
+      if (!db || !userId) return;
+
+      // Listener de Gastos (Caminho estrito Regra 1)
+      const expensesCol = collection(db, 'artifacts', appId, 'users', userId, 'expenses');
+      onSnapshot(expensesCol, (snapshot) => {
+        const cloudExpenses = [];
+        snapshot.forEach((docSnap) => {
+          cloudExpenses.push({ id: docSnap.id, ...docSnap.data() });
+        });
+        // Se houver dados na nuvem ou se local estiver vazio, sincroniza
+        if (cloudExpenses.length > 0 || state.expenses.length === 0) {
+          state.expenses = cloudExpenses;
+          saveToLocalBackup();
+          renderAll();
+        } else if (state.expenses.length > 0 && cloudExpenses.length === 0) {
+          // Migra dados locais existentes para a nuvem
+          state.expenses.forEach(exp => persistExpenseToCloud(exp));
+        }
+      }, (error) => {
+        console.error('Erro ao ler gastos:', error);
+        updateSyncIndicator('local');
+      });
+
+      // Listener de Configurações (Meta e Categorias)
+      const settingsDoc = doc(db, 'artifacts', appId, 'users', userId, 'settings', 'preferences');
+      onSnapshot(settingsDoc, (docSnap) => {
+        if (docSnap.exists()) {
+          const data = docSnap.data();
+          if (data.dailyGoal) state.dailyGoal = Number(data.dailyGoal);
+          if (Array.isArray(data.customCategories)) state.customCategories = data.customCategories;
+          saveToLocalBackup();
+          renderAll();
+        } else {
+          persistSettingsToCloud();
+        }
+      }, (error) => {
+        console.error('Erro ao ler configurações:', error);
+      });
+    }
+
+    async function persistExpenseToCloud(expense) {
+      if (!state.useCloud || !db || !state.user) return;
+      try {
+        const ref = doc(db, 'artifacts', appId, 'users', state.user.uid, 'expenses', expense.id);
+        await setDoc(ref, expense);
+      } catch (err) {
+        console.error('Falha ao salvar gasto na nuvem:', err);
+      }
+    }
+
+    async function removeExpenseFromCloud(expenseId) {
+      if (!state.useCloud || !db || !state.user) return;
+      try {
+        const ref = doc(db, 'artifacts', appId, 'users', state.user.uid, 'expenses', expenseId);
+        await deleteDoc(ref);
+      } catch (err) {
+        console.error('Falha ao excluir gasto na nuvem:', err);
+      }
+    }
+
+    async function persistSettingsToCloud() {
+      if (!state.useCloud || !db || !state.user) return;
+      try {
+        const ref = doc(db, 'artifacts', appId, 'users', state.user.uid, 'settings', 'preferences');
+        await setDoc(ref, {
+          dailyGoal: state.dailyGoal,
+          customCategories: state.customCategories
+        });
+      } catch (err) {
+        console.error('Falha ao salvar configurações na nuvem:', err);
+      }
+    }
+
+    // ==========================================
+    // 4. OPERAÇÕES CRUD DE GASTOS E META
+    // ==========================================
+    async function saveExpense(expenseData) {
+      const existingIndex = state.expenses.findIndex(e => e.id === expenseData.id);
+      if (existingIndex >= 0) {
+        state.expenses[existingIndex] = expenseData;
+      } else {
+        state.expenses.push(expenseData);
+      }
+      saveToLocalBackup();
+      renderAll();
+      await persistExpenseToCloud(expenseData);
+    }
+
+    async function deleteExpense(expenseId) {
+      state.expenses = state.expenses.filter(e => e.id !== expenseId);
+      saveToLocalBackup();
+      renderAll();
+      await removeExpenseFromCloud(expenseId);
+    }
+
+    async function updateDailyGoal(newGoal) {
+      state.dailyGoal = Number(newGoal);
+      saveToLocalBackup();
+      renderAll();
+      await persistSettingsToCloud();
+    }
+
+    async function addCustomCategory(name, emoji) {
+      const exists = getAllCategories().some(c => c.name.toLowerCase() === name.toLowerCase());
+      if (exists) {
+        showToast('Essa categoria já existe!');
+        return;
+      }
+      state.customCategories.push({
+        id: 'custom_' + Date.now(),
+        name: name.trim(),
+        emoji: emoji || '🏷️',
+        color: 'bg-teal-100 text-teal-800 border-teal-200'
+      });
+      saveToLocalBackup();
+      renderAll();
+      await persistSettingsToCloud();
+    }
+
+    // ==========================================
+    // 5. RENDERIZAÇÃO DA INTERFACE
+    // ==========================================
+    function renderAll() {
+      renderDateHeader();
+      renderPersonSelector();
+      renderPersonFilterButtons();
+      renderCategoriesSelector();
+      renderBudgetSummary();
+      renderExpensesList();
+      renderCategoryBreakdown();
+      renderDailyHistory();
+      lucide.createIcons();
+    }
+
+    function renderPersonSelector() {
+      const selectedPerson = document.getElementById('selected-person').value || 'Rebéca';
+      document.querySelectorAll('.person-select-btn').forEach(btn => {
+        const person = btn.dataset.person;
+        const isSelected = person === selectedPerson;
+        if (person === 'Rebéca') {
+          btn.className = isSelected
+            ? 'person-select-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border-2 text-sm font-bold transition cursor-pointer bg-rose-600 text-white border-rose-600 shadow-xs'
+            : 'person-select-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border-2 text-sm font-bold transition cursor-pointer bg-slate-50 text-slate-700 border-slate-200 hover:bg-rose-50/60';
+          btn.querySelector('span').className = isSelected
+            ? 'w-6 h-6 rounded-full bg-white/20 text-white text-xs flex items-center justify-center font-extrabold'
+            : 'w-6 h-6 rounded-full bg-rose-100 text-rose-700 text-xs flex items-center justify-center font-extrabold';
+        } else {
+          btn.className = isSelected
+            ? 'person-select-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border-2 text-sm font-bold transition cursor-pointer bg-indigo-600 text-white border-indigo-600 shadow-xs'
+            : 'person-select-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border-2 text-sm font-bold transition cursor-pointer bg-slate-50 text-slate-700 border-slate-200 hover:bg-indigo-50/60';
+          btn.querySelector('span').className = isSelected
+            ? 'w-6 h-6 rounded-full bg-white/20 text-white text-xs flex items-center justify-center font-extrabold'
+            : 'w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 text-xs flex items-center justify-center font-extrabold';
+        }
+      });
+    }
+
+    function renderPersonFilterButtons() {
+      document.querySelectorAll('.person-filter-btn').forEach(btn => {
+        const isSelected = btn.dataset.filterPerson === state.filterPerson;
+        btn.className = isSelected
+          ? 'person-filter-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-2xs transition cursor-pointer'
+          : 'person-filter-btn px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer';
+      });
+      const badge = document.getElementById('breakdown-filter-badge');
+      if (badge) {
+        badge.textContent = state.filterPerson === 'ALL' ? 'Todos' : state.filterPerson;
+      }
+    }
+
+    function renderDateHeader() {
+      const datePicker = document.getElementById('date-picker');
+      const label = document.getElementById('selected-date-label');
+      const btnToday = document.getElementById('btn-today');
+
+      datePicker.value = state.selectedDate;
+      label.textContent = formatDateExtensive(state.selectedDate);
+
+      if (state.selectedDate === getTodayISO()) {
+        btnToday.classList.add('opacity-50', 'pointer-events-none');
+      } else {
+        btnToday.classList.remove('opacity-50', 'pointer-events-none');
+      }
+    }
+
+    function renderCategoriesSelector() {
+      const grid = document.getElementById('categories-grid');
+      const filterSelect = document.getElementById('filter-category');
+      const currentSelected = document.getElementById('selected-category').value || 'Alimentação';
+      const categories = getAllCategories();
+
+      grid.innerHTML = categories.map(cat => {
+        const isSelected = cat.name === currentSelected;
+        return `
+          <button
+            type="button"
+            data-cat-name="${escapeHTML(cat.name)}"
+            class="cat-select-btn flex items-center gap-2 px-3 py-2.5 rounded-xl border text-left text-xs sm:text-sm font-medium transition cursor-pointer ${
+              isSelected
+                ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+            }"
+          >
+            <span class="text-base leading-none">${cat.emoji}</span>
+            <span class="truncate">${escapeHTML(cat.name)}</span>
+          </button>
+        `;
+      }).join('');
+
+      // Atualiza select de filtro mantendo valor atual
+      const prevFilter = state.filterCategory;
+      filterSelect.innerHTML = `<option value="ALL">Todas as categorias</option>` +
+        categories.map(c => `<option value="${escapeHTML(c.name)}">${c.emoji} ${escapeHTML(c.name)}</option>`).join('');
+      filterSelect.value = prevFilter;
+
+      // Eventos nos botões de categoria
+      grid.querySelectorAll('.cat-select-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('selected-category').value = btn.dataset.catName;
+          renderCategoriesSelector();
+        });
+      });
+    }
+
+    function renderBudgetSummary() {
+      const dayExpenses = state.expenses.filter(e => e.date === state.selectedDate);
+      const personGoal = state.dailyGoal;
+      const combinedGoal = personGoal * 2;
+
+      // Cálculos individuais
+      const rebecaSpent = dayExpenses
+        .filter(e => (e.person || 'Rebéca') === 'Rebéca')
+        .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+
+      const thiagoSpent = dayExpenses
+        .filter(e => e.person === 'Thiago')
+        .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+
+      // Cálculo combinado
+      const totalSpent = rebecaSpent + thiagoSpent;
+      const diff = combinedGoal - totalSpent;
+      const pct = combinedGoal > 0 ? (totalSpent / combinedGoal) * 100 : 0;
+
+      // Atualiza header e métricas combinadas
+      document.getElementById('header-goal-display').textContent = formatCurrency(personGoal);
+      document.getElementById('header-combined-goal-display').textContent = formatCurrency(combinedGoal);
+      document.getElementById('daily-goal-display').textContent = formatCurrency(combinedGoal);
+      document.getElementById('total-spent-display').textContent = formatCurrency(totalSpent);
+      document.getElementById('entries-count-display').textContent = `${dayExpenses.length} ${dayExpenses.length === 1 ? 'item' : 'itens'}`;
+      document.getElementById('status-percentage').textContent = `${Math.round(pct)}% da meta combinada utilizada`;
+
+      const badge = document.getElementById('status-badge');
+      const remainingBox = document.getElementById('remaining-box');
+      const remainingLabel = document.getElementById('remaining-label');
+      const remainingAmount = document.getElementById('remaining-amount');
+      const progressBar = document.getElementById('budget-progress-bar');
+
+      progressBar.style.width = `${Math.min(pct, 100)}%`;
+
+      if (diff >= 0) {
+        const isWarning = pct >= 80;
+        badge.className = isWarning
+          ? 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-amber-100 text-amber-800'
+          : 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-800';
+
+        badge.innerHTML = isWarning
+          ? `<i data-lucide="alert-triangle" class="w-4 h-4"></i><span>Atenção: perto do limite combinado</span>`
+          : `<i data-lucide="check-circle-2" class="w-4 h-4"></i><span>Dentro do orçamento</span>`;
+
+        remainingBox.className = isWarning
+          ? 'bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 text-left md:text-right'
+          : 'bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-3 text-left md:text-right';
+
+        remainingLabel.className = isWarning
+          ? 'text-xs font-semibold text-amber-700 uppercase tracking-wide'
+          : 'text-xs font-semibold text-emerald-700 uppercase tracking-wide';
+
+        remainingAmount.className = isWarning
+          ? 'text-2xl sm:text-3xl font-extrabold text-amber-700 mt-0.5'
+          : 'text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-0.5';
+
+        progressBar.className = isWarning
+          ? 'h-full rounded-full bg-amber-500 transition-width'
+          : 'h-full rounded-full bg-emerald-500 transition-width';
+
+        remainingLabel.textContent = 'Vocês ainda podem gastar';
+        remainingAmount.textContent = formatCurrency(diff);
+      } else {
+        const exceeded = Math.abs(diff);
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-rose-100 text-rose-800';
+        badge.innerHTML = `<i data-lucide="alert-octagon" class="w-4 h-4"></i><span>Orçamento combinado ultrapassado</span>`;
+
+        remainingBox.className = 'bg-rose-50 border border-rose-200 rounded-2xl px-4 py-3 text-left md:text-right';
+        remainingLabel.className = 'text-xs font-semibold text-rose-700 uppercase tracking-wide';
+        remainingAmount.className = 'text-2xl sm:text-3xl font-extrabold text-rose-700 mt-0.5';
+        progressBar.className = 'h-full rounded-full bg-rose-500 transition-width';
+
+        remainingLabel.textContent = 'Vocês ultrapassaram a meta em';
+        remainingAmount.textContent = formatCurrency(exceeded);
+      }
+
+      // Atualiza Cards Individuais (Rebéca e Thiago)
+      updatePersonCard('rebeca', rebecaSpent, personGoal, 'bg-rose-500');
+      updatePersonCard('thiago', thiagoSpent, personGoal, 'bg-indigo-500');
+    }
+
+    function updatePersonCard(prefix, spent, goal, defaultBarColor) {
+      const diff = goal - spent;
+      const pct = goal > 0 ? (spent / goal) * 100 : 0;
+
+      document.getElementById(`${prefix}-spent-display`).textContent = formatCurrency(spent);
+      document.getElementById(`${prefix}-goal-display`).textContent = formatCurrency(goal);
+      document.getElementById(`${prefix}-pct-display`).textContent = `${Math.round(pct)}%`;
+
+      const bar = document.getElementById(`${prefix}-progress-bar`);
+      const statusText = document.getElementById(`${prefix}-status-text`);
+      const remLabel = document.getElementById(`${prefix}-remaining-label`);
+      const remAmount = document.getElementById(`${prefix}-remaining-amount`);
+
+      bar.style.width = `${Math.min(pct, 100)}%`;
+
+      if (diff >= 0) {
+        const isWarn = pct >= 80;
+        statusText.textContent = isWarn ? 'Perto do limite' : 'Dentro da meta';
+        statusText.className = isWarn ? 'text-[11px] font-semibold text-amber-700' : 'text-[11px] font-semibold text-emerald-700';
+        remLabel.textContent = 'Ainda pode gastar';
+        remAmount.textContent = formatCurrency(diff);
+        remAmount.className = isWarn ? 'text-base font-extrabold text-amber-700' : 'text-base font-extrabold text-emerald-700';
+        bar.className = `h-full rounded-full transition-width ${isWarn ? 'bg-amber-500' : defaultBarColor}`;
+      } else {
+        statusText.textContent = 'Ultrapassou a meta';
+        statusText.className = 'text-[11px] font-semibold text-rose-700';
+        remLabel.textContent = 'Ultrapassou em';
+        remAmount.textContent = formatCurrency(Math.abs(diff));
+        remAmount.className = 'text-base font-extrabold text-rose-700';
+        bar.className = 'h-full rounded-full transition-width bg-rose-600';
+      }
+    }
+
+    function renderExpensesList() {
+      const container = document.getElementById('expenses-list');
+      let dayExpenses = state.expenses
+        .filter(e => e.date === state.selectedDate)
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      if (state.filterPerson !== 'ALL') {
+        dayExpenses = dayExpenses.filter(e => (e.person || 'Rebéca') === state.filterPerson);
+      }
+
+      if (state.filterCategory !== 'ALL') {
+        dayExpenses = dayExpenses.filter(e => e.category === state.filterCategory);
+      }
+
+      if (dayExpenses.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 px-4 border-2 border-dashed border-slate-200 rounded-2xl">
+            <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="receipt" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-semibold text-slate-700">Nenhum gasto encontrado</p>
+            <p class="text-xs text-slate-500 mt-1">Adicione um novo lançamento ou ajuste os filtros acima.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = dayExpenses.map(item => {
+        const catMeta = getCategoryMeta(item.category);
+        const personName = item.person || 'Rebéca';
+        const isRebeca = personName === 'Rebéca';
+        const personBadgeClass = isRebeca
+          ? 'bg-rose-100 text-rose-800 border-rose-200'
+          : 'bg-indigo-100 text-indigo-800 border-indigo-200';
+        const timeStr = item.createdAt
+          ? new Date(item.createdAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+          : '';
+
+        return `
+          <div class="group flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-white hover:shadow-xs transition">
+            <div class="flex items-start gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-lg shrink-0 shadow-2xs">
+                ${catMeta.emoji}
+              </div>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold border ${personBadgeClass}">
+                    <span class="w-1.5 h-1.5 rounded-full ${isRebeca ? 'bg-rose-600' : 'bg-indigo-600'}"></span>
+                    ${escapeHTML(personName)}
+                  </span>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold border ${catMeta.color}">
+                    ${escapeHTML(item.category)}
+                  </span>
+                  ${timeStr ? `<span class="text-[11px] text-slate-400">${timeStr}</span>` : ''}
+                </div>
+                <p class="text-sm font-medium text-slate-800 mt-1 break-words">${escapeHTML(item.note)}</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-sm sm:text-base font-bold text-slate-900 mr-1">${formatCurrency(item.amount)}</span>
+              <button
+                type="button"
+                data-edit-id="${item.id}"
+                class="btn-edit-item p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition cursor-pointer"
+                title="Editar gasto"
+              >
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
+              <button
+                type="button"
+                data-delete-id="${item.id}"
+                class="btn-delete-item p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
+                title="Excluir gasto"
+              >
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Bind editar e excluir
+      container.querySelectorAll('.btn-edit-item').forEach(btn => {
+        btn.addEventListener('click', () => startEditingExpense(btn.dataset.editId));
+      });
+      container.querySelectorAll('.btn-delete-item').forEach(btn => {
+        btn.addEventListener('click', () => openDeleteConfirm(btn.dataset.deleteId));
+      });
+    }
+
+    function renderCategoryBreakdown() {
+      const container = document.getElementById('category-breakdown-list');
+      let dayExpenses = state.expenses.filter(e => e.date === state.selectedDate);
+
+      if (state.filterPerson !== 'ALL') {
+        dayExpenses = dayExpenses.filter(e => (e.person || 'Rebéca') === state.filterPerson);
+      }
+
+      if (dayExpenses.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Nenhum gasto registrado para este filtro.</p>`;
+        return;
+      }
+
+      const totalDay = dayExpenses.reduce((s, i) => s + Number(i.amount), 0);
+      const grouped = {};
+      dayExpenses.forEach(item => {
+        grouped[item.category] = (grouped[item.category] || 0) + Number(item.amount);
+      });
+
+      const sorted = Object.entries(grouped).sort((a, b) => b[1] - a[1]);
+
+      container.innerHTML = sorted.map(([catName, amount]) => {
+        const meta = getCategoryMeta(catName);
+        const pct = totalDay > 0 ? Math.round((amount / totalDay) * 100) : 0;
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-medium text-slate-700 flex items-center gap-1.5">
+                <span>${meta.emoji}</span>
+                <span>${escapeHTML(catName)}</span>
+              </span>
+              <span class="font-bold text-slate-900">${formatCurrency(amount)} <span class="text-slate-400 font-normal">(${pct}%)</span></span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-emerald-500 rounded-full" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderDailyHistory() {
+      const container = document.getElementById('daily-history-list');
+      const countBadge = document.getElementById('history-days-count');
+      const combinedGoal = state.dailyGoal * 2;
+
+      // Agrupa todos os gastos por data e pessoa
+      const byDate = {};
+      state.expenses.forEach(exp => {
+        if (!byDate[exp.date]) {
+          byDate[exp.date] = { total: 0, count: 0, rebeca: 0, thiago: 0 };
+        }
+        const val = Number(exp.amount || 0);
+        byDate[exp.date].total += val;
+        byDate[exp.date].count += 1;
+        if ((exp.person || 'Rebéca') === 'Rebéca') {
+          byDate[exp.date].rebeca += val;
+        } else {
+          byDate[exp.date].thiago += val;
+        }
+      });
+
+      // Garante que o dia atual selecionado apareça na lista mesmo se estiver zerado
+      if (!byDate[state.selectedDate]) {
+        byDate[state.selectedDate] = { total: 0, count: 0, rebeca: 0, thiago: 0 };
+      }
+
+      const sortedDates = Object.keys(byDate).sort((a, b) => b.localeCompare(a));
+      countBadge.textContent = `${sortedDates.length} ${sortedDates.length === 1 ? 'dia' : 'dias'}`;
+
+      container.innerHTML = sortedDates.map(dateStr => {
+        const info = byDate[dateStr];
+        const isWithin = info.total <= combinedGoal;
+        const isCurrentSelected = dateStr === state.selectedDate;
+        const remaining = combinedGoal - info.total;
+
+        return `
+          <button
+            type="button"
+            data-history-date="${dateStr}"
+            class="history-day-btn w-full flex items-center justify-between gap-3 p-3 rounded-xl border text-left transition cursor-pointer ${
+              isCurrentSelected
+                ? 'bg-emerald-50/70 border-emerald-400 ring-1 ring-emerald-400'
+                : 'bg-white border-slate-200 hover:bg-slate-50'
+            }"
+          >
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-bold text-slate-800">${formatDateShort(dateStr)}</span>
+                ${dateStr === getTodayISO() ? '<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 bg-emerald-100 text-emerald-700 rounded">Hoje</span>' : ''}
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-[11px] mt-1">
+                <span class="text-rose-700 font-semibold">Rebéca: ${formatCurrency(info.rebeca)}</span>
+                <span class="text-slate-300">•</span>
+                <span class="text-indigo-700 font-semibold">Thiago: ${formatCurrency(info.thiago)}</span>
+              </div>
+            </div>
+
+            <div class="text-right shrink-0">
+              <p class="text-sm font-extrabold text-slate-900">${formatCurrency(info.total)}</p>
+              <span class="inline-flex items-center gap-1 text-[11px] font-semibold ${isWithin ? 'text-emerald-600' : 'text-rose-600'}">
+                ${isWithin
+                  ? `Sobrou ${formatCurrency(remaining)}`
+                  : `Excedeu ${formatCurrency(Math.abs(remaining))}`
+                }
+              </span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.history-day-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedDate = btn.dataset.historyDate;
+          resetExpenseForm();
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+    }
+
+    // ==========================================
+    // 6. INTERAÇÕES DE FORMULÁRIO E MODAIS
+    // ==========================================
+    function startEditingExpense(id) {
+      const item = state.expenses.find(e => e.id === id);
+      if (!item) return;
+
+      document.getElementById('edit-expense-id').value = item.id;
+      document.getElementById('selected-person').value = item.person || 'Rebéca';
+      document.getElementById('expense-amount').value = item.amount;
+      document.getElementById('selected-category').value = item.category;
+      document.getElementById('expense-note').value = item.note;
+
+      document.getElementById('form-title').innerHTML = `<i data-lucide="pencil" class="w-5 h-5 text-blue-600"></i><span>Editar Gasto</span>`;
+      document.getElementById('btn-submit-text').textContent = 'Salvar Alterações';
+      document.getElementById('btn-submit-expense').className = 'w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-2 cursor-pointer';
+      document.getElementById('btn-cancel-edit').classList.remove('hidden');
+
+      renderPersonSelector();
+      renderCategoriesSelector();
+      lucide.createIcons();
+      document.getElementById('expense-amount').focus();
+    }
+
+    function resetExpenseForm() {
+      const currentPerson = document.getElementById('selected-person').value || 'Rebéca';
+      document.getElementById('expense-form').reset();
+      document.getElementById('edit-expense-id').value = '';
+      document.getElementById('selected-person').value = currentPerson;
+      document.getElementById('selected-category').value = 'Alimentação';
+
+      document.getElementById('form-title').innerHTML = `<i data-lucide="plus-circle" class="w-5 h-5 text-emerald-600"></i><span>Registrar Novo Gasto</span>`;
+      document.getElementById('btn-submit-text').textContent = 'Adicionar Gasto';
+      document.getElementById('btn-submit-expense').className = 'w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-2 cursor-pointer';
+      document.getElementById('btn-cancel-edit').classList.add('hidden');
+      renderPersonSelector();
+      renderCategoriesSelector();
+      lucide.createIcons();
+    }
+
+    function openDeleteConfirm(id) {
+      state.deleteTargetId = id;
+      document.getElementById('modal-confirm-delete').classList.remove('hidden');
+    }
+
+    function closeDeleteConfirm() {
+      state.deleteTargetId = null;
+      document.getElementById('modal-confirm-delete').classList.add('hidden');
+    }
+
+    // Exportação CSV e JSON
+    function exportData(format) {
+      if (state.expenses.length === 0) {
+        showToast('Não há gastos registrados para exportar.');
+        return;
+      }
+
+      let content = '';
+      let mime = '';
+      let filename = `gastos_diarios_${getTodayISO()}`;
+
+      if (format === 'csv') {
+        const header = 'Data;Pessoa;Categoria;Valor (R$);Onde Gastou / Anotacao\n';
+        const rows = [...state.expenses]
+          .sort((a, b) => a.date.localeCompare(b.date))
+          .map(e => `${formatDateShort(e.date)};"${e.person || 'Rebéca'}";"${e.category}";${Number(e.amount).toFixed(2).replace('.', ',')};"${(e.note || '').replace(/"/g, '""')}"`)
+          .join('\n');
+        content = '\uFEFF' + header + rows;
+        mime = 'text/csv;charset=utf-8;';
+        filename += '.csv';
+      } else {
+        content = JSON.stringify({
+          metaPorPessoa: state.dailyGoal,
+          metaCombinada: state.dailyGoal * 2,
+          exportadoEm: new Date().toISOString(),
+          gastos: state.expenses
+        }, null, 2);
+        mime = 'application/json';
+        filename += '.json';
+      }
+
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Backup ${format.toUpperCase()} baixado!`);
+    }
+
+      // Seletor de Pessoa no formulário
+      document.querySelectorAll('.person-select-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('selected-person').value = btn.dataset.person;
+          renderPersonSelector();
+        });
+      });
+
+      // Filtro rápido por Pessoa
+      document.querySelectorAll('.person-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.filterPerson = btn.dataset.filterPerson;
+          renderPersonFilterButtons();
+          renderExpensesList();
+          renderCategoryBreakdown();
+          lucide.createIcons();
+        });
+      });
+
+      // Submissão do formulário de gasto
+      document.getElementById('expense-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const personVal = document.getElementById('selected-person').value || 'Rebéca';
+        const amountVal = parseFloat(document.getElementById('expense-amount').value);
+        const categoryVal = document.getElementById('selected-category').value || 'Outros';
+        const noteVal = document.getElementById('expense-note').value.trim();
+        const editId = document.getElementById('edit-expense-id').value;
+
+        if (isNaN(amountVal) || amountVal <= 0) {
+          showToast('Informe um valor válido maior que zero.');
+          return;
+        }
+        if (!noteVal) {
+          showToast('Escreva onde você gastou ou uma anotação.');
+          return;
+        }
+
+        const existing = editId ? state.expenses.find(item => item.id === editId) : null;
+        const expenseObj = {
+          id: editId || ('exp_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7)),
+          date: state.selectedDate,
+          person: personVal,
+          amount: Number(amountVal.toFixed(2)),
+          category: categoryVal,
+          note: noteVal,
+          createdAt: existing ? existing.createdAt : Date.now()
+        };
+
+        await saveExpense(expenseObj);
+        resetExpenseForm();
+        showToast(editId ? `Gasto de ${personVal} atualizado!` : `Gasto de ${personVal} registrado!`);
+      });
+
+      document.getElementById('btn-cancel-edit').addEventListener('click', resetExpenseForm);
+
+      // Filtro de categoria
+      document.getElementById('filter-category').addEventListener('change', (e) => {
+        state.filterCategory = e.target.value;
+        renderExpensesList();
+        lucide.createIcons();
+      });
+
+      // Modal Editar Meta
+      const modalGoal = document.getElementById('modal-goal');
+      const inputGoal = document.getElementById('input-daily-goal');
+      const modalCombinedPreview = document.getElementById('modal-combined-preview');
+
+      inputGoal.addEventListener('input', () => {
+        const val = parseFloat(inputGoal.value) || 0;
+        modalCombinedPreview.textContent = formatCurrency(val * 2);
+      });
+
+      document.getElementById('btn-edit-goal').addEventListener('click', () => {
+        inputGoal.value = state.dailyGoal.toFixed(2);
+        modalCombinedPreview.textContent = formatCurrency(state.dailyGoal * 2);
+        modalGoal.classList.remove('hidden');
+      });
+      document.getElementById('btn-close-goal-modal').addEventListener('click', () => modalGoal.classList.add('hidden'));
+      document.getElementById('btn-reset-goal-80').addEventListener('click', () => {
+        inputGoal.value = '80.00';
+        modalCombinedPreview.textContent = formatCurrency(160);
+      });
+      document.getElementById('goal-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const val = parseFloat(inputGoal.value);
+        if (val > 0) {
+          await updateDailyGoal(val);
+          modalGoal.classList.add('hidden');
+          showToast(`Meta atualizada: ${formatCurrency(val)}/pessoa (${formatCurrency(val * 2)}/dia)`);
+        }
+      });
+
+      // Modal Nova Categoria
+      const modalCat = document.getElementById('modal-category');
+      const emojiPicker = document.getElementById('emoji-picker');
+      emojiPicker.innerHTML = CUSTOM_EMOJIS.map(em => `
+        <button type="button" data-emoji="${em}" class="emoji-opt p-2 text-lg rounded-xl border border-slate-200 hover:bg-emerald-50 hover:border-emerald-400 transition cursor-pointer">${em}</button>
+      `).join('');
+
+      emojiPicker.querySelectorAll('.emoji-opt').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('selected-cat-emoji').value = btn.dataset.emoji;
+          emojiPicker.querySelectorAll('.emoji-opt').forEach(b => b.classList.remove('bg-emerald-100', 'border-emerald-500'));
+          btn.classList.add('bg-emerald-100', 'border-emerald-500');
+        });
+      });
+
+      document.getElementById('btn-open-new-category').addEventListener('click', () => {
+        document.getElementById('input-cat-name').value = '';
+        modalCat.classList.remove('hidden');
+      });
+      document.getElementById('btn-close-cat-modal').addEventListener('click', () => modalCat.classList.add('hidden'));
+      document.getElementById('btn-cancel-cat-modal').addEventListener('click', () => modalCat.classList.add('hidden'));
+      document.getElementById('category-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = document.getElementById('input-cat-name').value.trim();
+        const emoji = document.getElementById('selected-cat-emoji').value || '🏷️';
+        if (name) {
+          await addCustomCategory(name, emoji);
+          document.getElementById('selected-category').value = name;
+          renderCategoriesSelector();
+          modalCat.classList.add('hidden');
+          showToast(`Categoria "${name}" criada!`);
+        }
+      });
+
+      // Modal Exclusão
+      document.getElementById('btn-cancel-delete').addEventListener('click', closeDeleteConfirm);
+      document.getElementById('btn-confirm-delete').addEventListener('click', async () => {
+        if (state.deleteTargetId) {
+          await deleteExpense(state.deleteTargetId);
+          closeDeleteConfirm();
+          showToast('Lançamento removido.');
+        }
+      });
+
+      // Menu Exportar
+      const exportMenu = document.getElementById('export-menu');
+      document.getElementById('btn-export-menu').addEventListener('click', (e) => {
+        e.stopPropagation();
+        exportMenu.classList.toggle('hidden');
+      });
+      document.addEventListener('click', () => exportMenu.classList.add('hidden'));
+      document.getElementById('btn-export-csv').addEventListener('click', () => exportData('csv'));
+      document.getElementById('btn-export-json').addEventListener('click', () => exportData('json'));
+    }
+
+    // Boot da Aplicação
+    window.addEventListener('DOMContentLoaded', () => {
+      bindEvents();
+      initStorage();
+    });
+  </script>
+</body>
+</html>
